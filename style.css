@@ -1,0 +1,132 @@
+:root {
+    --primary-color: #2563eb;
+    --text-color: #1f2937;
+    --bg-color: #f3f4f6;
+    --item-bg: #ffffff;
+    --border-color: #e5e7eb;
+    --hover-bg: #f9fafb;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    padding: 20px;
+    line-height: 1.5;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background-color: var(--item-bg);
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+header {
+    margin-bottom: 30px;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 20px;
+}
+
+h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+p {
+    margin: 5px 0 0;
+    color: #6b7280;
+}
+
+.loading {
+    text-align: center;
+    padding: 40px;
+    color: #6b7280;
+    font-style: italic;
+}
+
+/* Tree Styles */
+.tree-node {
+    margin-left: 20px;
+    border-left: 1px solid var(--border-color);
+}
+
+.tree-content {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: background-color 0.2s;
+    position: relative;
+}
+
+.tree-content:hover {
+    background-color: var(--hover-bg);
+}
+
+.toggle-icon {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+    font-weight: bold;
+    color: #9ca3af;
+    transition: transform 0.2s;
+    user-select: none;
+}
+
+.toggle-icon.expanded {
+    transform: rotate(90deg);
+    color: var(--primary-color);
+}
+
+.toggle-icon.leaf {
+    visibility: hidden;
+}
+
+.symbol {
+    font-family: monospace;
+    font-weight: 600;
+    color: var(--primary-color);
+    margin-right: 12px;
+    background-color: #eff6ff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
+
+.title {
+    flex: 1;
+}
+
+.children-container {
+    display: none;
+}
+
+.children-container.visible {
+    display: block;
+}
+
+/* Root level specific styles */
+#tree-container > .tree-node {
+    margin-left: 0;
+    border-left: none;
+    margin-bottom: 5px;
+}
+
+#tree-container > .tree-node > .tree-content {
+    background-color: #f8fafc;
+    border: 1px solid var(--border-color);
+}
+
+#tree-container > .tree-node > .tree-content:hover {
+    background-color: #f1f5f9;
+}
