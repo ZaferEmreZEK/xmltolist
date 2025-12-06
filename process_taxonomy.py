@@ -13,23 +13,59 @@ def parse_classification_item(element, current_dir):
     if symbol_elem is not None:
         item['symbol'] = symbol_elem.text
     else:
-        return None # Skip if no symbol
+        return None, [] # Return tuple
 
     # Get title
     title_elem = element.find('class-title')
     if title_elem is not None:
-        # Extract text from all title-part/text elements
+        # Helper to recursively extract text
+        def get_text_recursive(elem):
+            text = ""
+            if elem.text:
+                text += elem.text
+            for child in elem:
+                text += get_text_recursive(child)
+                if child.tail:
+                    text += child.tail
+            return text
+
+        # Extract text from all title-part elements
         title_parts = []
         for part in title_elem.findall('title-part'):
-            text_elem = part.find('text')
-            if text_elem is not None and text_elem.text:
-                title_parts.append(text_elem.text)
+            part_text = get_text_recursive(part)
+            if part_text:
+                title_parts.append(part_text.strip())
         item['title'] = " - ".join(title_parts)
     
     # Check for link-file
     link_file = element.get('link-file')
     children = []
+    siblings_to_return = []
     
+    # Helper to process candidates
+    def process_candidate(candidate, current_item_symbol):
+        if not candidate: return
+        
+        # Check if the candidate is a continuation (same symbol)
+        if candidate.get('symbol') == current_item_symbol:
+            # Merge title if missing in parent
+            if 'title' not in item and 'title' in candidate:
+                item['title'] = candidate['title']
+            
+            # Flatten: Add grandchildren directly to children
+            if 'children' in candidate:
+                children.extend(candidate['children'])
+        
+        # Check if it's a valid child (starts with parent symbol)
+        # Exception: Top level items might not follow this strict rule if we are at the very root, 
+        # but here we are inside the tree.
+        elif candidate.get('symbol', '').startswith(current_item_symbol):
+            children.append(candidate)
+        
+        # Otherwise, it's a sibling (Hoist)
+        else:
+            siblings_to_return.append(candidate)
+
     if link_file:
         # Load linked file
         link_path = os.path.join(current_dir, link_file)
@@ -37,30 +73,35 @@ def parse_classification_item(element, current_dir):
             try:
                 tree = ET.parse(link_path)
                 root = tree.getroot()
-                # The linked file usually contains classification-items at the top level or nested
-                # Based on sample, they seem to be nested under class-scheme or similar, 
-                # but let's look for direct children of the root that are classification-items
-                # or if the root itself is the container.
-                # Actually, looking at cpc-scheme-A01B.xml, the root is <class-scheme> 
-                # and it contains <classification-item> elements.
                 
                 for child_elem in root.findall('classification-item'):
-                    child_item = parse_classification_item(child_elem, current_dir)
-                    if child_item:
-                        children.append(child_item)
+                    child_item, child_siblings = parse_classification_item(child_elem, current_dir)
+                    
+                    # Process the main child item
+                    process_candidate(child_item, item['symbol'])
+                    
+                    # Process any siblings returned from the child
+                    for sib in child_siblings:
+                        process_candidate(sib, item['symbol'])
+                        
             except Exception as e:
                 print(f"Error parsing linked file {link_file}: {e}")
     
     # Also check for direct children in the current element
     for child_elem in element.findall('classification-item'):
-        child_item = parse_classification_item(child_elem, current_dir)
-        if child_item:
-            children.append(child_item)
+        child_item, child_siblings = parse_classification_item(child_elem, current_dir)
+        
+        # Process the main child item
+        process_candidate(child_item, item['symbol'])
+        
+        # Process any siblings returned from the child
+        for sib in child_siblings:
+            process_candidate(sib, item['symbol'])
 
     if children:
         item['children'] = children
         
-    return item
+    return item, siblings_to_return
 
 def main():
     root_items = []
@@ -80,15 +121,16 @@ def main():
             tree = ET.parse(file_path)
             root = tree.getroot()
             
-            # Process this top-level file and its children
-            # We assume one main classification item per top-level file usually, or a few.
-            # But for the split strategy, we want to capture the full tree for this letter.
-            
             letter_children = []
             for item_elem in root.findall('classification-item'):
-                item = parse_classification_item(item_elem, BASE_DIR)
+                item, siblings = parse_classification_item(item_elem, BASE_DIR)
+                
+                # For top level, we add everything to the letter_children list
+                # We don't hoist out of the letter file itself
                 if item:
                     letter_children.append(item)
+                if siblings:
+                    letter_children.extend(siblings)
             
             if letter_children:
                 # Create the root entry (lightweight)
